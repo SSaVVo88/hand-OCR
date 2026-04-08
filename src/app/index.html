@@ -3,52 +3,110 @@
 <head>
   <meta charset="utf-8" />
   <title>Hand-OCR</title>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div id="serverStatus" style="
-    position: fixed;
-    top: 10px;
-    right: 15px;
-    padding: 6px 12px;
-    border-radius: 8px;
-    background: gray;
-    color: white;
-    font-size: 14px;">
-    Checking connection with server...
+
+<div id="landing">
+  <h1 class="title">Hand-OCR</h1>
+  <p class="subtitle">Polish Handwriting Recognition Model</p>
+
+  <div class="circles">
+
+  <div class="ring-box">
+    <svg class="ring" width="120" height="120">
+      <defs>
+      <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+  <stop offset="0%" stop-color="#58ACF5"/>
+  <stop offset="100%" stop-color="#4543C4"/>
+</linearGradient>
+    </defs>
+      <circle class="bg" cx="60" cy="60" r="50"/>
+      <circle class="progress" cx="60" cy="60" r="50" data-percent="52"/>
+    </svg>
+    <div class="percent"></div>
+    <div class="label">Base Model CER</div>
   </div>
-  <center>
-  <h2>Hand-OCR GUI</h2>
 
-    <br>
-  <form id="predictForm">
-    <input id="fileInput" type="file" accept="image/*" style="border:1px solid black;" hidden/>
-    <button id="uploadButton" type="button">➕ Upload image</button>
-    <br>
+  <div class="ring-box">
+    <svg class="ring" width="120" height="120">
+      <defs>
+      <linearGradient id="grad2" x1="0%" y1="0%" x2="100%" y2="100%">
+  <stop offset="0%" stop-color="#7ACC47"/>
+  <stop offset="100%" stop-color="#33A362"/>
+</linearGradient>
+    </defs>
+      <circle class="bg" cx="60" cy="60" r="50"/>
+      <circle class="progress" cx="60" cy="60" r="50" data-percent="76"/>
+    </svg>
+    <div class="percent"></div>
+    <div class="label">Fine-tuned CER</div>
+  </div>
 
-    <h3>Preview:</h3>
-    <img id="img_preview" src="" style="max-width:300px; max-height:300px; display:none;"><br>
+  <div class="ring-box">
+    <svg class="ring" width="120" height="120">
+      <defs>
+      <linearGradient id="grad3" x1="0%" y1="0%" x2="100%" y2="100%">
+  <stop offset="0%" stop-color="#F558F2"/>
+  <stop offset="100%" stop-color="#A043C4"/>
+</linearGradient>
+    </defs>
+      <circle class="bg" cx="60" cy="60" r="50"/>
+      <circle class="progress" cx="60" cy="60" r="50" data-percent="93"/>
+    </svg>
+    <div class="percent"></div>
+    <div class="label">Improvement</div>
+  </div>
 
-    <button id="submitButton" type="submit" style="display:none">Submit</button>
-  </form>
+</div>
 
-  <h3>Result:</h3>
-  <div id="result" style="white-space: pre-wrap;"></div>
-  </center>
+  <button id="startBtn">Get Started</button>
+</div>
 
-  <div id="serverOverlay" style="
-  position: fixed;
-  top:0; left:0;
-  width:100%; height:100%;
-  background: rgba(0,0,0,0.85);
-  color:white;
-  font-size:20px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  text-align:center;
-  z-index:9999;">
-  Unable to connect to the server.<br>
-  Make sure the server is running.
+
+<div id="app" style="display:none;">
+
+  <!-- TOPBAR -->
+  <div id="topbar">
+    <button id="sidebarToggle">☰</button>
+    <div id="modelName">Hand-OCR</div>
+    <div id="serverStatus">Checking...</div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <h3>Chats</h3>
+    <ul>
+      <li>Session 1</li>
+      <li>Session 2</li>
+      <li>Session 3</li>
+    </ul>
+  </div>
+
+  <!-- MAIN -->
+  <div id="main">
+
+    <div class="upload-box">
+      <form id="predictForm">
+        <input id="fileInput" type="file" accept="image/*" hidden/>
+
+        <button id="uploadButton" type="button">➕ Upload image</button>
+
+        <img id="img_preview" />
+
+        <button id="submitButton" type="submit">Submit</button>
+      </form>
+
+      <div id="result"></div>
+    </div>
+
+  </div>
+
+  <div id="serverOverlay">
+    Unable to connect to the server.<br>
+    Make sure the server is running.
+  </div>
+
 </div>
   <script src="scripts.js"></script>
 </body>

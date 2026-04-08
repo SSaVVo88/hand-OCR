@@ -24,7 +24,7 @@ uploadButton.addEventListener("click", () => {
 input.addEventListener("change", () => {
     result.textContent = "";
     if (input.files.length === 1) {
-        const file = fileInput.files[0];
+        const file = input.files[0];
         const reader = new FileReader();
         reader.onload = e => {
             preview.src = e.target.result;
@@ -76,9 +76,9 @@ form.addEventListener("submit", async (e) => {
             return;
         }
 
-        result.textContent =
-            `Filename: ${data.filename}
-Image width: ${data.size.width}px
+        result.innerHTML =
+            `<br>Filename: ${data.filename}<br>
+Image width: ${data.size.width}px<br>
 Image height: ${data.size.height}px`;
 
     } catch (err) {
@@ -104,14 +104,82 @@ async function checkServer() {
         serverOK = true;
         statusBox.style.background = "green";
         statusBox.textContent = "Online";
-        statusOverlay.style.display = "none";
+        statusOverlay.style.opacity = "0";
+        setTimeout(() => {
+            statusOverlay.style.display = "none";
+        }, 500);
     } catch {
         serverOK = false;
         statusBox.style.background = "red";
         statusBox.textContent = "Offline";
         statusOverlay.style.display = "flex";
+        setTimeout(() => {
+            statusOverlay.style.opacity = "1";
+        }, 10);
     }
 }
 
-checkServer();
-setInterval(checkServer, 2000);
+
+
+const landing = document.getElementById("landing");
+const app = document.getElementById("app");
+const startBtn = document.getElementById("startBtn");
+
+startBtn.addEventListener("click", () => {
+    landing.style.transition = "opacity 0.5s";
+    landing.style.opacity = "0";
+    checkServer();
+
+    setTimeout(() => {
+        landing.style.display = "none";
+        app.style.display = "block";
+        setTimeout(() => {
+            app.style.opacity = "1";
+        }, 10);
+
+        setInterval(checkServer, 2000);
+    }, 500);
+});
+
+
+function animateRings() {
+    const rings = document.querySelectorAll(".progress");
+
+    rings.forEach((ring, index) => {
+        const percent = ring.getAttribute("data-percent");
+        const radius = ring.r.baseVal.value;
+        const circumference = 2 * Math.PI * radius;
+
+        ring.style.strokeDasharray = circumference;
+
+        const offset = circumference - (percent / 100) * circumference;
+
+        setTimeout(() => {
+            ring.style.strokeDashoffset = offset;
+        }, 800 + index * 300);
+
+        const percentText = ring.parentElement.nextElementSibling;
+        let current = 0;
+
+        const interval = setInterval(() => {
+            if (current >= percent) {
+                clearInterval(interval);
+            } else {
+                current++;
+                percentText.textContent = current + "%";
+            }
+        }, 20);
+    });
+}
+
+
+window.addEventListener("load", () => {
+    animateRings();
+});
+
+const sidebar = document.getElementById("sidebar");
+const toggleBtn = document.getElementById("sidebarToggle");
+
+toggleBtn.addEventListener("click", () => {
+    sidebar.classList.toggle("hidden");
+});
