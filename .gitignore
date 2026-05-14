@@ -4,7 +4,6 @@
 # Ignore ALL data (raw/processed) and models
 data/
 models/
-
 ### Django ###
 *.log
 *.pot
