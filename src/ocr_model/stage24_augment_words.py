@@ -13,11 +13,13 @@ Configuration is stored in JSON manifests alongside augmented images to track
 which original image and parameters were used for reproducibility.
 
 Usage:
-    python src/ocr_model/stage24_augment_words.py \\
-        data/words \\
-        data/augmented \\
-        --manifests-dir data/augmented_manifests \\
-        --multiplier 5 \\
+    python src/ocr_model/stage24_augment_words.py \
+        data/words \
+        data/augmented \
+        --train-manifest data/labels/word_train_manifest.csv \
+        --output-manifest data/labels/word_train_manifest_augmented.csv \
+        --manifests-dir data/augmented_manifests \
+        --multiplier 5 \
         --seed 42
 """
 
@@ -25,12 +27,11 @@ import json
 import logging
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Optional
 import random
+import csv
 
 import cv2
 import numpy as np
-from scipy.ndimage import map_coordinates
 
 
 logger = logging.getLogger(__name__)
@@ -225,7 +226,61 @@ def augment_image(image: np.ndarray, config: AugmentationConfig) -> tuple[np.nda
     return augmented, transforms_applied
 
 
-def augment_dataset(words_dir: Path, output_dir: Path, manifests_dir: Path, config: AugmentationConfig, seed: int = 42):
+def _read_manifest_samples(manifest_path: Path, min_transcription_length: int) -> list[dict]:
+    with manifest_path.open("r", encoding="utf-8", newline="") as fh:
+        first = fh.readline()
+        fh.seek(0)
+        delimiter = "," if first.count(",") >= first.count(";") else ";"
+        reader = csv.DictReader(fh, delimiter=delimiter)
+
+        required = {"image_path", "transcription"}
+        if not required.issubset(set(reader.fieldnames or [])):
+            raise ValueError(
+                f"Manifest must contain columns {sorted(required)}. "
+                f"Found: {reader.fieldnames}"
+            )
+
+        samples: list[dict] = []
+        for i, row in enumerate(reader, start=1):
+            image_path = (row.get("image_path") or "").strip()
+            transcription = (row.get("transcription") or "").strip()
+            sample_id = (row.get("sample_id") or f"sample_{i}").strip()
+            if not image_path or not transcription:
+                continue
+            if len(transcription) < min_transcription_length:
+                continue
+            samples.append(
+                {
+                    "sample_id": sample_id,
+                    "image_path": image_path,
+                    "transcription": transcription,
+                }
+            )
+    return samples
+
+
+def _write_augmented_manifest(path: Path, rows: list[dict]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="") as fh:
+        writer = csv.DictWriter(
+            fh,
+            fieldnames=["sample_id", "image_path", "transcription", "source"],
+            delimiter=",",
+        )
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def augment_dataset(
+    words_dir: Path,
+    output_dir: Path,
+    manifests_dir: Path,
+    config: AugmentationConfig,
+    seed: int = 42,
+    train_manifest: Path | None = None,
+    output_manifest: Path | None = None,
+    min_transcription_length: int = 1,
+):
     """Augment word images in the dataset."""
     random.seed(seed)
     np.random.seed(seed)
@@ -237,23 +292,44 @@ def augment_dataset(words_dir: Path, output_dir: Path, manifests_dir: Path, conf
     output_dir.mkdir(parents=True, exist_ok=True)
     manifests_dir.mkdir(parents=True, exist_ok=True)
     
-    # Get all word images
-    word_images = sorted(words_dir.glob("*.png")) + sorted(words_dir.glob("*.jpg"))
-    
-    if not word_images:
-        logger.warning(f"No word images found in {words_dir}")
-        return
-    
-    logger.info(f"Found {len(word_images)} word images")
+    manifest_samples: list[dict] = []
+    word_images: list[Path] = []
+    if train_manifest is not None:
+        manifest_samples = _read_manifest_samples(train_manifest, min_transcription_length)
+        if not manifest_samples:
+            logger.warning(f"No samples found in manifest {train_manifest}")
+            return
+        logger.info(f"Loaded {len(manifest_samples)} samples from {train_manifest}")
+    else:
+        word_images = sorted(words_dir.glob("*.png")) + sorted(words_dir.glob("*.jpg"))
+        if not word_images:
+            logger.warning(f"No word images found in {words_dir}")
+            return
+        logger.info(f"Found {len(word_images)} word images")
     
     augmentation_count = 0
     
-    for word_path in word_images:
+    augmented_rows: list[dict] = []
+
+    if manifest_samples:
+        samples = manifest_samples
+    else:
+        samples = [
+            {
+                "sample_id": img_path.stem,
+                "image_path": str(img_path.resolve()),
+                "transcription": img_path.stem,
+            }
+            for img_path in word_images
+        ]
+
+    for sample in samples:
+        word_path = Path(sample["image_path"])
         image = cv2.imread(str(word_path), cv2.IMREAD_GRAYSCALE)
         if image is None:
             logger.warning(f"Could not read {word_path}")
             continue
-        
+
         stem = word_path.stem
         manifests = []
         
@@ -265,6 +341,15 @@ def augment_dataset(words_dir: Path, output_dir: Path, manifests_dir: Path, conf
             aug_filename = f"{stem}_aug_{aug_idx:03d}.png"
             aug_path = output_dir / aug_filename
             cv2.imwrite(str(aug_path), aug_image)
+
+            augmented_rows.append(
+                {
+                    "sample_id": f"{sample['sample_id']}_aug_{aug_idx:03d}",
+                    "image_path": str(aug_path.resolve()),
+                    "transcription": sample["transcription"],
+                    "source": "augmented",
+                }
+            )
             
             # Create record
             record = AugmentationRecord(
@@ -301,6 +386,10 @@ def augment_dataset(words_dir: Path, output_dir: Path, manifests_dir: Path, conf
     
     logger.info(f"Augmentation complete: {augmentation_count} images generated")
 
+    if output_manifest is not None:
+        _write_augmented_manifest(output_manifest, augmented_rows)
+        logger.info(f"Augmented manifest saved to {output_manifest}")
+
 
 if __name__ == "__main__":
     import argparse
@@ -308,6 +397,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Augment word images for training")
     parser.add_argument("words_dir", type=Path, help="Directory containing word images")
     parser.add_argument("output_dir", type=Path, help="Directory to save augmented images")
+    parser.add_argument("--train-manifest", type=Path, default=None, help="Training manifest CSV with labels")
+    parser.add_argument("--output-manifest", type=Path, default=None, help="Output augmented manifest CSV")
+    parser.add_argument("--min-transcription-length", type=int, default=1)
     parser.add_argument("--manifests-dir", type=Path, default=None, help="Directory for augmentation manifests")
     parser.add_argument("--multiplier", type=int, default=5, help="Augmentation multiplier per image")
     parser.add_argument("--seed", type=int, default=42, help="Random seed for reproducibility")
@@ -339,4 +431,13 @@ if __name__ == "__main__":
     )
     
     # Run augmentation
-    augment_dataset(args.words_dir, args.output_dir, manifests_dir, config, seed=args.seed)
+    augment_dataset(
+        args.words_dir,
+        args.output_dir,
+        manifests_dir,
+        config,
+        seed=args.seed,
+        train_manifest=args.train_manifest,
+        output_manifest=args.output_manifest,
+        min_transcription_length=args.min_transcription_length,
+    )
