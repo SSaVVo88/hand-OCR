@@ -22,7 +22,7 @@
 </linearGradient>
     </defs>
       <circle class="bg" cx="60" cy="60" r="50"/>
-      <circle class="progress" cx="60" cy="60" r="50" data-percent="52"/>
+      <circle class="progress" cx="60" cy="60" r="50" data-percent="67"/>
     </svg>
     <div class="percent"></div>
     <div class="label">Base Model CER</div>
@@ -37,10 +37,10 @@
 </linearGradient>
     </defs>
       <circle class="bg" cx="60" cy="60" r="50"/>
-      <circle class="progress" cx="60" cy="60" r="50" data-percent="76"/>
+      <circle class="progress" cx="60" cy="60" r="50" data-percent="13"/>
     </svg>
     <div class="percent"></div>
-    <div class="label">Fine-tuned CER</div>
+    <div class="label">Exact Match</div>
   </div>
 
   <div class="ring-box">
@@ -52,10 +52,10 @@
 </linearGradient>
     </defs>
       <circle class="bg" cx="60" cy="60" r="50"/>
-      <circle class="progress" cx="60" cy="60" r="50" data-percent="93"/>
+      <circle class="progress" cx="60" cy="60" r="50" data-percent="30"/>
     </svg>
     <div class="percent"></div>
-    <div class="label">Improvement</div>
+    <div class="label">Training Improvement</div>
   </div>
 
 </div>
@@ -76,30 +76,31 @@
   <!-- SIDEBAR -->
   <div id="sidebar">
     <h3>Chats</h3>
-    <ul>
-      <li>Session 1</li>
-      <li>Session 2</li>
-      <li>Session 3</li>
-    </ul>
+    <ul id="sessionList"></ul>
+
+    <button id="addSessionBtn">
+      + New Session
+    </button>
   </div>
 
   <!-- MAIN -->
   <div id="main">
 
-    <div class="upload-box">
-      <form id="predictForm">
-        <input id="fileInput" type="file" accept="image/*" hidden/>
-
-        <button id="uploadButton" type="button">➕ Upload image</button>
-
-        <img id="img_preview" />
-
-        <button id="submitButton" type="submit">Submit</button>
-      </form>
-
-      <div id="result"></div>
+    <div id="chatContainer">
+      <div id="chatMessages"></div>
+      <div id="chatInputBar">
+        <span id="uploadText">Upload image</span>
+        <button id="uploadButton" type="button">
+          ↑
+        </button>
+        <input
+          id="fileInput"
+          type="file"
+          accept="image/*"
+          hidden
+        />
+      </div>
     </div>
-
   </div>
 
   <div id="serverOverlay">
