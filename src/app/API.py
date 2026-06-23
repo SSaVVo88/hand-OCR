@@ -5,10 +5,11 @@ from fastapi.responses import JSONResponse
 # Poniższe tylko do otwierania pliku png (możliwe że w przyszłości niepotrzebne)
 from PIL import Image
 import io
+from src.app.model_loader import predict
 
 
 # Żeby uruchomić serwer wpisujemy w katalogu głównym (hand-OCR):
-# uvicorn src.app.API:app --host 0.0.0.0 --port 8000
+# uvicorn src.app.API:app --host 0.0.0.0 --port 8000 --reload
 # Następnie otwieramy plik 'index.html' normalnie w przeglądarce
 
 
@@ -39,7 +40,7 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 # handler /predict
 @app.post("/predict")
-async def predict(file: UploadFile = File()):
+async def predict_endpoint(file: UploadFile = File()):
     # Sprawdzanie typu pliku
     if not file.content_type or not file.content_type.startswith("image/"):
         raise HTTPException(
@@ -62,20 +63,14 @@ async def predict(file: UploadFile = File()):
 
     # sprawdzanie pliku
     try:
-        img = Image.open(io.BytesIO(content))
-        img.verify()  # sprawdzenie integralności
-        img = Image.open(io.BytesIO(content))  # ponowne otwarcie
+        img = Image.open(io.BytesIO(content)).convert("RGB")
     except Exception:
         raise HTTPException(
             status_code=400,
             detail="Corrupted file.")
 
-    width, height = img.size
-    return {
-        "filename": file.filename,
-        "size": {
-            "width": width,
-            "height": height}}
+    output = predict(img)
+    return {"prediction": output["text"], "confidence": output["confidence"]}
 
 
 @app.get("/health")
